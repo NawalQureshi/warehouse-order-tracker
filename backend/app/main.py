@@ -20,6 +20,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Warehouse Order Tracker API", lifespan=lifespan)
 app.include_router(router)
 
+@app.get("/")
+async def home():
+    return {"message": "Warehouse Order Tracker API is running", "docs": "/docs", "health": "/api/health"}
+
 def reply(code, message, **extra):
     return JSONResponse({"message": message, **extra}, status_code=code)
 

@@ -1,10 +1,11 @@
-import re
+import hmac, os, re
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
 from . import database as db
 from .models import NEXT, STATUSES, Login, OrderEdit, OrderIn, StatusChange
+from .seeding import run_seed
 from .security import check_pw, current_user, make_token, require
 
 router = APIRouter(prefix="/api")
@@ -16,9 +17,18 @@ async def health():
     try:
         await db.client.admin.command("ping")
         state = "reachable"
-    except PyMongoError:
-        state = "unreachable"
+    except Exception as e:
+        return {"api": "running", "database": "unreachable", "reason": type(e).__name__,
+                "MONGODB_URI_set": bool(os.getenv("MONGODB_URI"))}
     return {"api": "running", "database": state}
+
+@router.get("/seed")
+async def seed(key: str = ""):
+    """One-time setup for hosts with no shell (Vercel). Visit /api/seed?key=YOUR_SECRET_KEY once."""
+    secret = os.getenv("SECRET_KEY", "")
+    if not secret or not hmac.compare_digest(key, secret):
+        raise HTTPException(403, "Wrong or missing key")
+    return {"message": "Seed finished", "log": await run_seed()}
 
 @router.post("/login")
 async def login(body: Login):
