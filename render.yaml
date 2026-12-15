@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: warehouse-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python seed.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_NAME
+        value: WarehouseDB
+      - key: SECRET_KEY
+        generateValue: true
+  - type: web
+    name: warehouse-web
+    runtime: python
+    plan: free
+    rootDir: frontend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
